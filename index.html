@@ -53,6 +53,50 @@
       .dark ::-webkit-scrollbar-thumb {
         background: #475569;
       }
+
+      /* Print / PDF Export Styles */
+      @media print {
+        @page {
+          margin: 1cm;
+          size: landscape;
+        }
+        
+        body {
+          background-color: white !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        /* Hide interactive elements */
+        .no-print, nav, button, .sidebar-container, .alert-banner, .mobile-header {
+          display: none !important;
+        }
+
+        /* Expand containers to full width/height */
+        .print-content {
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          overflow: visible !important;
+          height: auto !important;
+        }
+
+        /* Ensure charts print correctly */
+        .recharts-responsive-container {
+          width: 100% !important;
+          height: 300px !important; 
+        }
+
+        /* Typography adjustments for print */
+        h1, h2, h3 {
+          color: #111827 !important;
+        }
+        
+        /* Force background colors */
+        * {
+          box-shadow: none !important;
+        }
+      }
     </style>
   <script type="importmap">
 {

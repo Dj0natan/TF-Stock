@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Product, Movement, MovementType, InventoryStats, User } from '../types';
+import { Product, Movement, MovementType, InventoryStats, User, UserRole } from '../types';
 
 interface SystemAlert {
   message: string;
@@ -18,7 +18,7 @@ interface InventoryContextType {
   removeCategory: (category: string) => void;
   getStats: () => InventoryStats;
   currentUser: User | null;
-  login: (role: User['role']) => void;
+  login: (username: string, password: string, role: UserRole) => Promise<boolean>;
   logout: () => void;
   systemAlert: SystemAlert | null;
   clearAlert: () => void;
@@ -81,6 +81,34 @@ const INITIAL_PRODUCTS: Product[] = [
 
 const INITIAL_CATEGORIES = ['Eletrônicos', 'Móveis', 'Periféricos', 'Escritório', 'Limpeza', 'Outros'];
 
+// Default users including the requested Admin
+const INITIAL_USERS: User[] = [
+    {
+        id: 'u-admin',
+        name: 'Administrador Principal',
+        email: 'admin@nexus.com',
+        username: 'Admin',
+        password: 'Admin1234',
+        role: UserRole.ADMIN
+    },
+    {
+        id: 'u-op',
+        name: 'Operador Padrão',
+        email: 'op@nexus.com',
+        username: 'Operador',
+        password: '123',
+        role: UserRole.OPERATOR
+    },
+    {
+        id: 'u-view',
+        name: 'Visitante',
+        email: 'view@nexus.com',
+        username: 'Leitor',
+        password: '123',
+        role: UserRole.VIEWER
+    }
+];
+
 export const InventoryProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>(() => {
     const saved = localStorage.getItem('products');
@@ -95,6 +123,12 @@ export const InventoryProvider: React.FC<{ children: ReactNode }> = ({ children 
   const [movements, setMovements] = useState<Movement[]>(() => {
     const saved = localStorage.getItem('movements');
     return saved ? JSON.parse(saved) : [];
+  });
+
+  // Users state to allow future registration features
+  const [users, setUsers] = useState<User[]>(() => {
+      const saved = localStorage.getItem('users');
+      return saved ? JSON.parse(saved) : INITIAL_USERS;
   });
 
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
@@ -115,6 +149,10 @@ export const InventoryProvider: React.FC<{ children: ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('categories', JSON.stringify(categories));
   }, [categories]);
+  
+  useEffect(() => {
+    localStorage.setItem('users', JSON.stringify(users));
+  }, [users]);
 
   useEffect(() => {
     if (currentUser) {
@@ -124,14 +162,19 @@ export const InventoryProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
   }, [currentUser]);
 
-  const login = (role: User['role']) => {
-    const user: User = {
-        id: 'u-1',
-        name: role === 'ADMIN' ? 'Administrador' : role === 'OPERATOR' ? 'Operador' : 'Visitante',
-        email: 'user@nexus.com',
-        role
-    };
-    setCurrentUser(user);
+  const login = async (username: string, pass: string, role: UserRole): Promise<boolean> => {
+    // Find user with matching username, password AND role
+    const user = users.find(u => 
+        u.username?.toLowerCase() === username.toLowerCase() && 
+        u.password === pass &&
+        u.role === role
+    );
+
+    if (user) {
+        setCurrentUser(user);
+        return true;
+    }
+    return false;
   };
 
   const logout = () => {

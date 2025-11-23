@@ -28,7 +28,7 @@ const AlertBanner = () => {
   };
 
   return (
-    <div className={`fixed top-4 right-4 z-50 max-w-md w-full p-4 rounded-lg border-l-4 shadow-lg flex items-start space-x-3 animate-fade-in-down ${styles[systemAlert.type]}`}>
+    <div className={`fixed top-4 right-4 z-50 max-w-md w-full p-4 rounded-lg border-l-4 shadow-lg flex items-start space-x-3 animate-fade-in-down alert-banner no-print ${styles[systemAlert.type]}`}>
       <div className="flex-shrink-0">
         {icons[systemAlert.type]}
       </div>
@@ -46,14 +46,14 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-gray-50 overflow-hidden print-content">
       <Sidebar isOpen={isSidebarOpen} toggle={() => setIsSidebarOpen(!isSidebarOpen)} />
       
-      <div className="flex-1 flex flex-col overflow-hidden relative">
+      <div className="flex-1 flex flex-col overflow-hidden relative print-content">
         <AlertBanner />
 
-        {/* Mobile Header */}
-        <header className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200">
+        {/* Mobile Header - Hidden on Print */}
+        <header className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200 mobile-header no-print">
            <span className="font-bold text-xl text-blue-600">NEXUS</span>
            <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-gray-600 rounded-lg hover:bg-gray-100">
              <Menu className="w-6 h-6" />
@@ -61,7 +61,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 lg:p-8">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 lg:p-8 print-content">
           {children}
         </main>
       </div>

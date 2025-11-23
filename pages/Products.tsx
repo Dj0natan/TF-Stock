@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useInventory } from '../contexts/InventoryContext';
 import { Product, UserRole } from '../types';
-import { Plus, Search, Edit2, Trash2, X, AlertCircle, Settings, Image as ImageIcon, ArrowLeft, ShoppingCart, List, Save, CheckCircle, Calendar } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, X, AlertCircle, Settings, Image as ImageIcon, ArrowLeft, ShoppingCart, List, Save, CheckCircle, Calendar, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 type TabType = 'list' | 'register';
@@ -16,11 +16,18 @@ const Products = () => {
   const [filterType, setFilterType] = useState('all'); // all, lowStock
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  
+  // Delete Modal States
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [productToDeleteId, setProductToDeleteId] = useState<string | null>(null);
+  
   const [successMsg, setSuccessMsg] = useState('');
   const navigate = useNavigate();
 
-  const canEdit = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.OPERATOR;
-  const canDelete = currentUser?.role === UserRole.ADMIN;
+  // Permissions Logic
+  const canEdit = currentUser?.role === UserRole.ADMIN; // Only Admin can create/edit products
+  const canDelete = currentUser?.role === UserRole.ADMIN; // Only Admin can delete
+  const canSell = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.OPERATOR; // Operators can sell
 
   const filteredProducts = useMemo(() => {
     return products.filter(product => {
@@ -39,9 +46,18 @@ const Products = () => {
     });
   }, [products, searchTerm, filterType]);
 
-  const handleDelete = (id: string) => {
-    if (confirm('Tem certeza que deseja excluir este produto? Esta ação é irreversível.')) {
-      deleteProduct(id);
+  const handleDeleteClick = (id: string) => {
+    setProductToDeleteId(id);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = () => {
+    if (productToDeleteId) {
+        deleteProduct(productToDeleteId);
+        setSuccessMsg('Produto excluído com sucesso!');
+        setShowDeleteModal(false);
+        setProductToDeleteId(null);
+        setTimeout(() => setSuccessMsg(''), 3000);
     }
   };
 
@@ -216,19 +232,19 @@ const Products = () => {
                             )}
                         </td>
                         <td className="px-6 py-4 text-right space-x-2">
+                            {canSell && (
+                                <button onClick={() => handleSell(product.id)} className="text-green-600 hover:text-green-800 p-1" title="Vender">
+                                    <ShoppingCart className="w-4 h-4" />
+                                </button>
+                            )}
                             {canEdit && (
-                                <>
-                                    <button onClick={() => handleSell(product.id)} className="text-green-600 hover:text-green-800 p-1" title="Vender">
-                                        <ShoppingCart className="w-4 h-4" />
-                                    </button>
-                                    <button onClick={() => handleEdit(product)} className="text-blue-600 hover:text-blue-800 p-1" title="Editar">
-                                        <Edit2 className="w-4 h-4" />
-                                    </button>
-                                </>
+                                <button onClick={() => handleEdit(product)} className="text-blue-600 hover:text-blue-800 p-1" title="Editar">
+                                    <Edit2 className="w-4 h-4" />
+                                </button>
                             )}
                             {canDelete && (
-                                <button onClick={() => handleDelete(product.id)} className="text-red-600 hover:text-red-800 p-1" title="Excluir">
-                                <Trash2 className="w-4 h-4" />
+                                <button onClick={() => handleDeleteClick(product.id)} className="text-red-600 hover:text-red-800 p-1" title="Excluir">
+                                    <Trash2 className="w-4 h-4" />
                                 </button>
                             )}
                         </td>
@@ -249,7 +265,7 @@ const Products = () => {
       )}
 
       {/* CONTENT: REGISTRATION FORM */}
-      {activeTab === 'register' && (
+      {activeTab === 'register' && canEdit && (
           <div className="animate-fade-in max-w-5xl mx-auto">
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
@@ -282,6 +298,37 @@ const Products = () => {
       {/* Modal Category Management */}
       {isCategoryModalOpen && (
           <CategoryModal onClose={() => setIsCategoryModalOpen(false)} />
+      )}
+
+      {/* DELETE CONFIRMATION MODAL */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm animate-fade-in">
+            <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6 animate-fade-in-up">
+                <div className="text-center">
+                    <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <AlertTriangle className="w-6 h-6 text-red-600" />
+                    </div>
+                    <h3 className="text-lg font-bold text-gray-800 mb-2">Excluir Produto?</h3>
+                    <p className="text-sm text-gray-500 mb-6">
+                        Você tem certeza que deseja remover este item? Esta ação não poderá ser desfeita e removerá o produto da lista.
+                    </p>
+                    <div className="flex gap-3 justify-center">
+                        <button 
+                            onClick={() => setShowDeleteModal(false)}
+                            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button 
+                            onClick={confirmDelete}
+                            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium transition shadow-lg shadow-red-200"
+                        >
+                            Sim, Excluir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
       )}
     </div>
   );

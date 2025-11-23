@@ -15,6 +15,8 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
+  username?: string;
+  password?: string;
 }
 
 export interface Product {
