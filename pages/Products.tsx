@@ -1,0 +1,551 @@
+import React, { useState, useMemo } from 'react';
+import { useInventory } from '../contexts/InventoryContext';
+import { Product, UserRole } from '../types';
+import { Plus, Search, Edit2, Trash2, X, AlertCircle, Settings, Image as ImageIcon, ArrowLeft, ShoppingCart, List, Save, CheckCircle, Calendar } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+
+type TabType = 'list' | 'register';
+
+// Simple ID generator for fallback
+const generateId = () => Date.now().toString(36) + Math.random().toString(36).substring(2);
+
+const Products = () => {
+  const { products, categories, addProduct, updateProduct, deleteProduct, currentUser } = useInventory();
+  const [activeTab, setActiveTab] = useState<TabType>('list');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterType, setFilterType] = useState('all'); // all, lowStock
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [successMsg, setSuccessMsg] = useState('');
+  const navigate = useNavigate();
+
+  const canEdit = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.OPERATOR;
+  const canDelete = currentUser?.role === UserRole.ADMIN;
+
+  const filteredProducts = useMemo(() => {
+    return products.filter(product => {
+      const matchesSearch = 
+        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.category.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesFilter = filterType === 'all' 
+        ? true 
+        : filterType === 'lowStock' 
+          ? product.quantity <= product.minStock
+          : true;
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [products, searchTerm, filterType]);
+
+  const handleDelete = (id: string) => {
+    if (confirm('Tem certeza que deseja excluir este produto? Esta ação é irreversível.')) {
+      deleteProduct(id);
+    }
+  };
+
+  const handleSell = (productId: string) => {
+    navigate('/sales', { state: { productId } });
+  };
+
+  const handleEdit = (product: Product) => {
+    setEditingProduct(product);
+    setActiveTab('register');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFormSubmit = (data: any) => {
+    if (editingProduct) {
+      updateProduct({ ...editingProduct, ...data, quantity: editingProduct.quantity, lastUpdated: new Date().toISOString() });
+      setSuccessMsg('Produto atualizado com sucesso!');
+    } else {
+      addProduct({ ...data, id: generateId(), lastUpdated: new Date().toISOString() });
+      setSuccessMsg('Produto cadastrado com sucesso!');
+    }
+    
+    setTimeout(() => {
+        setSuccessMsg('');
+        if (editingProduct) {
+            setEditingProduct(null);
+            setActiveTab('list');
+        }
+    }, 2000);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingProduct(null);
+    setActiveTab('list');
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header Area */}
+      <div className="flex flex-col space-y-4">
+        <div className="flex items-center space-x-4">
+          <button onClick={() => navigate(-1)} className="p-2 bg-white rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600">
+             <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h1 className="text-2xl font-bold text-gray-800">Estoque & Produtos</h1>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="bg-white p-1 rounded-xl border border-gray-200 inline-flex w-full sm:w-auto self-start shadow-sm">
+            <button 
+                onClick={() => { setActiveTab('list'); setEditingProduct(null); }}
+                className={`flex items-center px-6 py-2.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'list' ? 'bg-blue-50 text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+            >
+                <List className="w-4 h-4 mr-2" />
+                Visão Geral
+            </button>
+            {canEdit && (
+                <button 
+                    onClick={() => setActiveTab('register')}
+                    className={`flex items-center px-6 py-2.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'register' ? 'bg-blue-50 text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+                >
+                    {editingProduct ? <Edit2 className="w-4 h-4 mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                    {editingProduct ? 'Editar Produto' : 'Novo Cadastro'}
+                </button>
+            )}
+        </div>
+      </div>
+
+      {/* Feedback Message */}
+      {successMsg && (
+        <div className="fixed top-20 right-8 z-50 bg-green-50 text-green-800 border border-green-200 px-6 py-4 rounded-lg shadow-lg flex items-center animate-fade-in-down">
+            <CheckCircle className="w-6 h-6 mr-3 text-green-600" />
+            <div>
+                <h4 className="font-bold">Sucesso!</h4>
+                <p className="text-sm">{successMsg}</p>
+            </div>
+        </div>
+      )}
+
+      {/* CONTENT: LIST VIEW */}
+      {activeTab === 'list' && (
+        <div className="space-y-6 animate-fade-in">
+            {/* Controls */}
+            <div className="flex flex-col sm:flex-row justify-between gap-4">
+                <div className="bg-white p-1 rounded-lg border border-gray-200 flex-1 flex shadow-sm max-w-2xl">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                            type="text"
+                            placeholder="Buscar por nome, código ou categoria..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100"
+                        />
+                    </div>
+                    <div className="w-px bg-gray-200 my-1 mx-2"></div>
+                    <select
+                        value={filterType}
+                        onChange={(e) => setFilterType(e.target.value)}
+                        className="px-4 py-2 bg-transparent text-sm text-gray-600 outline-none cursor-pointer hover:text-gray-900"
+                    >
+                        <option value="all">Todos Status</option>
+                        <option value="lowStock">Estoque Baixo</option>
+                    </select>
+                </div>
+
+                {canEdit && (
+                    <button 
+                        onClick={() => setIsCategoryModalOpen(true)}
+                        className="flex items-center justify-center px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition shadow-sm"
+                    >
+                        <Settings className="w-5 h-5 mr-2" />
+                        Categorias
+                    </button>
+                )}
+            </div>
+
+            {/* Table */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-gray-600">
+                    <thead className="bg-gray-50 text-gray-900 font-medium border-b border-gray-200">
+                    <tr>
+                        <th className="px-6 py-4">Produto</th>
+                        <th className="px-6 py-4">Categoria</th>
+                        <th className="px-6 py-4 text-center">Local</th>
+                        <th className="px-6 py-4 text-center">Estoque</th>
+                        <th className="px-6 py-4 text-right">Preço Venda</th>
+                        <th className="px-6 py-4 text-center">Status</th>
+                        <th className="px-6 py-4 text-right">Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                    {filteredProducts.map((product) => (
+                        <tr key={product.id} className="hover:bg-gray-50 transition">
+                        <td className="px-6 py-4">
+                            <div className="flex items-center">
+                                <div className="h-10 w-10 flex-shrink-0 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden mr-3">
+                                    {product.imageUrl ? (
+                                        <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                        <ImageIcon className="w-5 h-5 text-gray-400" />
+                                    )}
+                                </div>
+                                <div>
+                                    <div className="font-medium text-gray-900">{product.name}</div>
+                                    <div className="text-gray-500 text-xs font-mono">{product.code}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td className="px-6 py-4">
+                            <span className="inline-block px-2 py-1 bg-gray-100 rounded text-xs text-gray-600">{product.category}</span>
+                        </td>
+                        <td className="px-6 py-4 text-center text-xs">
+                            {product.location || '-'}
+                        </td>
+                        <td className="px-6 py-4 text-center font-bold">
+                            {product.quantity}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(product.sellPrice)}
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                            {product.quantity <= product.minStock ? (
+                            <span className="inline-flex items-center px-2 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full">
+                                <AlertCircle className="w-3 h-3 mr-1" /> Baixo
+                            </span>
+                            ) : (
+                            <span className="inline-flex items-center px-2 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">
+                                Normal
+                            </span>
+                            )}
+                        </td>
+                        <td className="px-6 py-4 text-right space-x-2">
+                            {canEdit && (
+                                <>
+                                    <button onClick={() => handleSell(product.id)} className="text-green-600 hover:text-green-800 p-1" title="Vender">
+                                        <ShoppingCart className="w-4 h-4" />
+                                    </button>
+                                    <button onClick={() => handleEdit(product)} className="text-blue-600 hover:text-blue-800 p-1" title="Editar">
+                                        <Edit2 className="w-4 h-4" />
+                                    </button>
+                                </>
+                            )}
+                            {canDelete && (
+                                <button onClick={() => handleDelete(product.id)} className="text-red-600 hover:text-red-800 p-1" title="Excluir">
+                                <Trash2 className="w-4 h-4" />
+                                </button>
+                            )}
+                        </td>
+                        </tr>
+                    ))}
+                    {filteredProducts.length === 0 && (
+                        <tr>
+                        <td colSpan={7} className="px-6 py-12 text-center text-gray-400">
+                            Nenhum produto encontrado.
+                        </td>
+                        </tr>
+                    )}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+      )}
+
+      {/* CONTENT: REGISTRATION FORM */}
+      {activeTab === 'register' && (
+          <div className="animate-fade-in max-w-5xl mx-auto">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                    <div>
+                        <h2 className="text-lg font-bold text-gray-800">
+                            {editingProduct ? `Editando: ${editingProduct.name}` : 'Cadastrar Novo Produto'}
+                        </h2>
+                        <p className="text-sm text-gray-500">Preencha as informações abaixo para registrar um item no sistema.</p>
+                    </div>
+                    {editingProduct && (
+                        <button onClick={handleCancelEdit} className="text-sm text-gray-500 hover:text-gray-700 underline">
+                            Cancelar Edição
+                        </button>
+                    )}
+                </div>
+                
+                <ProductForm 
+                    key={editingProduct ? editingProduct.id : 'new'}
+                    initialData={editingProduct} 
+                    categories={categories}
+                    existingLocations={[...new Set(products.map(p => p.location).filter(Boolean))]}
+                    onSubmit={handleFormSubmit}
+                    onCancel={handleCancelEdit}
+                    isEditing={!!editingProduct}
+                />
+            </div>
+          </div>
+      )}
+
+      {/* Modal Category Management */}
+      {isCategoryModalOpen && (
+          <CategoryModal onClose={() => setIsCategoryModalOpen(false)} />
+      )}
+    </div>
+  );
+};
+
+const ProductForm: React.FC<{ 
+  initialData: Product | null, 
+  categories: string[],
+  existingLocations: string[],
+  onSubmit: (data: any) => void,
+  onCancel: () => void,
+  isEditing: boolean
+}> = ({ initialData, categories, existingLocations, onSubmit, onCancel, isEditing }) => {
+  const [formData, setFormData] = useState({
+    code: initialData?.code || '',
+    name: initialData?.name || '',
+    category: initialData?.category || '',
+    description: initialData?.description || '',
+    supplier: initialData?.supplier || '',
+    costPrice: initialData?.costPrice || 0,
+    sellPrice: initialData?.sellPrice || 0,
+    minStock: initialData?.minStock || 5,
+    quantity: initialData?.quantity || 0, // For initial stock
+    location: initialData?.location || '',
+    imageUrl: initialData?.imageUrl || '',
+    expirationDate: initialData?.expirationDate || '',
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'number' ? parseFloat(value) : value
+    }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(formData);
+    if (!isEditing) {
+        // Reset form if not editing
+        setFormData({
+            code: '', name: '', category: '', description: '', supplier: '',
+            costPrice: 0, sellPrice: 0, minStock: 5, quantity: 0, location: '', imageUrl: '', expirationDate: ''
+        });
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="p-8">
+      <div className="flex flex-col lg:flex-row gap-8">
+          
+          {/* Left: Image & Basic Info */}
+          <div className="lg:w-1/3 space-y-6">
+            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                <label className="block text-sm font-medium text-gray-700 mb-2 text-center">Imagem do Produto</label>
+                <div className="w-full aspect-square bg-white rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden relative mb-4 group">
+                    {formData.imageUrl ? (
+                        <img src={formData.imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                    ) : (
+                        <div className="text-center text-gray-400">
+                            <ImageIcon className="w-12 h-12 mx-auto mb-2" />
+                            <span className="text-xs">Cole a URL abaixo</span>
+                        </div>
+                    )}
+                </div>
+                <input 
+                    name="imageUrl" 
+                    value={formData.imageUrl} 
+                    onChange={handleChange} 
+                    placeholder="https://exemplo.com/imagem.jpg" 
+                    className="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" 
+                />
+                <p className="text-xs text-gray-400 mt-2">Recomendado: Imagens quadradas (1:1)</p>
+            </div>
+            
+            <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                 <h3 className="text-blue-800 font-bold text-sm mb-2 flex items-center">
+                    <AlertCircle className="w-4 h-4 mr-2" />
+                    Dicas de Cadastro
+                 </h3>
+                 <ul className="text-xs text-blue-700 space-y-1 list-disc list-inside">
+                    <li>Use códigos (SKU) únicos.</li>
+                    <li>Categorize corretamente para facilitar a busca.</li>
+                    <li>Defina um estoque mínimo para receber alertas.</li>
+                 </ul>
+            </div>
+          </div>
+
+          {/* Right: Fields */}
+          <div className="lg:w-2/3 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="md:col-span-2">
+                    <label className="block text-sm font-bold text-gray-700 mb-1">Nome do Produto</label>
+                    <input required name="name" value={formData.name} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ex: Notebook Dell Inspiron 15" />
+                </div>
+                
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Código (SKU)</label>
+                    <input required name="code" value={formData.code} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ex: TEC-001" />
+                </div>
+                
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
+                    <select required name="category" value={formData.category} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                        <option value="">Selecione...</option>
+                        {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Preço de Custo (R$)</label>
+                    <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">R$</span>
+                        <input required type="number" step="0.01" name="costPrice" value={formData.costPrice} onChange={handleChange} className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                    </div>
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Preço de Venda (R$)</label>
+                    <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">R$</span>
+                        <input required type="number" step="0.01" name="sellPrice" value={formData.sellPrice} onChange={handleChange} className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                    </div>
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Estoque Mínimo (Alerta)</label>
+                    <input required type="number" name="minStock" value={formData.minStock} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Localização no Estoque</label>
+                    <input 
+                        list="locations-list"
+                        name="location" 
+                        value={formData.location} 
+                        onChange={handleChange} 
+                        placeholder="Ex: Corredor A, Prateleira 2" 
+                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" 
+                    />
+                    <datalist id="locations-list">
+                        {existingLocations.map(loc => (
+                            <option key={loc} value={loc} />
+                        ))}
+                    </datalist>
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Data de Validade (Opcional)</label>
+                    <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input 
+                            type="date" 
+                            name="expirationDate" 
+                            value={formData.expirationDate} 
+                            onChange={handleChange} 
+                            className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white" 
+                        />
+                    </div>
+                </div>
+
+                {/* Initial Stock Field - Only visible when NOT editing */}
+                {!isEditing && (
+                     <div className="bg-green-50 p-3 rounded-lg border border-green-100 md:col-span-2">
+                        <label className="block text-sm font-bold text-green-800 mb-1">Quantidade Inicial (Estoque)</label>
+                        <div className="flex items-center">
+                            <input 
+                                type="number" 
+                                name="quantity" 
+                                value={formData.quantity} 
+                                onChange={handleChange} 
+                                min="0"
+                                className="flex-1 p-3 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none bg-white" 
+                            />
+                            <span className="ml-3 text-sm text-green-700">unidades</span>
+                        </div>
+                        <p className="text-xs text-green-600 mt-1">Isso criará um registro de entrada automática no sistema.</p>
+                    </div>
+                )}
+                
+                <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Fornecedor</label>
+                    <input required name="supplier" value={formData.supplier} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+
+                <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Descrição Detalhada</label>
+                    <textarea name="description" value={formData.description} onChange={handleChange} rows={4} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+            </div>
+
+            <div className="flex justify-end gap-4 mt-8 pt-6 border-t border-gray-100">
+                {isEditing && (
+                    <button type="button" onClick={onCancel} className="px-6 py-3 text-gray-700 hover:bg-gray-100 rounded-lg transition font-medium">
+                        Cancelar
+                    </button>
+                )}
+                <button type="submit" className="px-8 py-3 bg-blue-600 text-white hover:bg-blue-700 rounded-lg transition font-medium flex items-center shadow-lg shadow-blue-200">
+                    <Save className="w-5 h-5 mr-2" />
+                    {isEditing ? 'Salvar Alterações' : 'Cadastrar Produto'}
+                </button>
+            </div>
+          </div>
+      </div>
+    </form>
+  );
+};
+
+const CategoryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+    const { categories, addCategory, removeCategory } = useInventory();
+    const [newCat, setNewCat] = useState('');
+
+    const handleAdd = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (newCat.trim()) {
+            addCategory(newCat.trim());
+            setNewCat('');
+        }
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md animate-fade-in-up">
+            <div className="flex justify-between items-center p-4 border-b border-gray-100">
+              <h2 className="text-lg font-bold text-gray-800">Gerenciar Categorias</h2>
+              <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            
+            <div className="p-4">
+                <form onSubmit={handleAdd} className="flex gap-2 mb-4">
+                    <input 
+                        value={newCat}
+                        onChange={(e) => setNewCat(e.target.value)}
+                        placeholder="Nova categoria..."
+                        className="flex-1 p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button type="submit" className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                        <Plus className="w-5 h-5" />
+                    </button>
+                </form>
+
+                <div className="space-y-2 max-h-60 overflow-y-auto custom-scrollbar">
+                    {categories.map(cat => (
+                        <div key={cat} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg group">
+                            <span className="font-medium text-gray-700">{cat}</span>
+                            <button onClick={() => removeCategory(cat)} className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Trash2 className="w-4 h-4" />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="p-4 border-t border-gray-100 text-right">
+                <button onClick={onClose} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                    Concluir
+                </button>
+            </div>
+          </div>
+        </div>
+    );
+};
+
+export default Products;
