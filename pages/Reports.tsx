@@ -1,10 +1,10 @@
 import React from 'react';
 import { useInventory } from '../contexts/InventoryContext';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import { FileDown, FileSpreadsheet, Printer } from 'lucide-react';
+import { FileDown, FileSpreadsheet, Printer, BarChart3 } from 'lucide-react';
 
 const Reports = () => {
-  const { movements, products } = useInventory();
+  const { movements, products, currentUser } = useInventory();
 
   // Prepare data for "Movements over time"
   const movementsByDate = movements.reduce((acc: any, curr) => {
@@ -74,13 +74,29 @@ const Reports = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* Header displayed ONLY in Print Mode */}
+      <div className="hidden print:block mb-8 border-b-2 border-gray-800 pb-4">
+          <div className="flex justify-between items-center">
+            <div>
+                <h1 className="text-3xl font-bold text-gray-900">Relatório Geral de Estoque</h1>
+                <p className="text-gray-600">TF Stock - Sistema de Gestão</p>
+            </div>
+            <div className="text-right">
+                <p className="text-sm font-bold">Gerado em:</p>
+                <p className="text-sm">{new Date().toLocaleString()}</p>
+                <p className="text-xs text-gray-500 mt-1">Por: {currentUser?.name}</p>
+            </div>
+          </div>
+      </div>
+
+      {/* Standard Screen Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Relatórios Gerenciais</h1>
             <p className="text-sm text-gray-500">Visão geral financeira e operacional.</p>
           </div>
           
-          <div className="flex gap-2 no-print">
+          <div className="flex gap-2">
             <button 
                 onClick={exportToExcel}
                 className="flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition shadow-sm font-medium text-sm"
@@ -98,12 +114,14 @@ const Reports = () => {
           </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 print:block print:space-y-6">
+      <div className="grid grid-cols-1 gap-6">
         
         {/* Timeline Chart */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 break-inside-avoid">
-           <h3 className="text-lg font-bold text-gray-800 mb-2">Histórico de Movimentações (Diário)</h3>
-           <p className="text-sm text-gray-500 mb-6">Fluxo de entrada e saída de produtos ao longo do tempo.</p>
+           <div className="flex items-center mb-4">
+             <BarChart3 className="w-5 h-5 text-gray-400 mr-2" />
+             <h3 className="text-lg font-bold text-gray-800">Histórico de Movimentações (Diário)</h3>
+           </div>
            
            <div className="h-80 w-full">
              {timelineData.length > 0 ? (
@@ -128,7 +146,7 @@ const Reports = () => {
                     </AreaChart>
                 </ResponsiveContainer>
              ) : (
-                <div className="h-full flex items-center justify-center text-gray-400">
+                <div className="h-full flex items-center justify-center text-gray-400 bg-gray-50 rounded-lg">
                     Sem dados suficientes para exibir o gráfico.
                 </div>
              )}
@@ -138,7 +156,7 @@ const Reports = () => {
         {/* Top Value Products */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 break-inside-avoid">
            <h3 className="text-lg font-bold text-gray-800 mb-2">Top 10 Produtos (Valor em Estoque)</h3>
-           <p className="text-sm text-gray-500 mb-6">Produtos com maior capital imobilizado (Qtd * Preço Custo).</p>
+           <p className="text-sm text-gray-500 mb-6 no-print">Produtos com maior capital imobilizado (Qtd * Preço Custo).</p>
            
            <div className="h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -156,16 +174,16 @@ const Reports = () => {
         {/* Detailed Table (Great for PDF Export) */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden break-inside-avoid">
             <div className="bg-gray-50 px-6 py-4 border-b border-gray-100">
-                <h3 className="font-bold text-gray-800">Relatório Detalhado de Estoque</h3>
+                <h3 className="font-bold text-gray-800">Tabela Detalhada de Estoque</h3>
             </div>
             <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm text-gray-600">
                     <thead className="bg-white text-gray-900 font-bold border-b-2 border-gray-200">
                         <tr>
-                            <th className="px-6 py-3">Produto</th>
-                            <th className="px-6 py-3">Categoria</th>
-                            <th className="px-6 py-3 text-center">Qtd</th>
-                            <th className="px-6 py-3 text-right">Custo Unit.</th>
+                            <th className="px-6 py-3 border-r border-gray-100">Produto</th>
+                            <th className="px-6 py-3 border-r border-gray-100">Categoria</th>
+                            <th className="px-6 py-3 text-center border-r border-gray-100">Qtd</th>
+                            <th className="px-6 py-3 text-right border-r border-gray-100">Custo Unit.</th>
                             <th className="px-6 py-3 text-right">Valor Total</th>
                         </tr>
                     </thead>
@@ -174,20 +192,20 @@ const Reports = () => {
                             <tr key={p.id} className="hover:bg-gray-50">
                                 <td className="px-6 py-3 font-medium text-gray-900">{p.name} <span className="text-gray-400 font-normal text-xs ml-1">({p.code})</span></td>
                                 <td className="px-6 py-3">{p.category}</td>
-                                <td className="px-6 py-3 text-center">{p.quantity}</td>
-                                <td className="px-6 py-3 text-right">
+                                <td className="px-6 py-3 text-center font-mono">{p.quantity}</td>
+                                <td className="px-6 py-3 text-right font-mono">
                                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.costPrice)}
                                 </td>
-                                <td className="px-6 py-3 text-right font-bold text-gray-900">
+                                <td className="px-6 py-3 text-right font-bold text-gray-900 font-mono">
                                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.quantity * p.costPrice)}
                                 </td>
                             </tr>
                         ))}
                     </tbody>
-                    <tfoot className="bg-gray-50 font-bold text-gray-900">
+                    <tfoot className="bg-gray-100 font-bold text-gray-900 border-t-2 border-gray-200">
                         <tr>
-                            <td colSpan={4} className="px-6 py-4 text-right">Total Geral:</td>
-                            <td className="px-6 py-4 text-right">
+                            <td colSpan={4} className="px-6 py-4 text-right uppercase text-xs tracking-wider">Valor Total do Estoque:</td>
+                            <td className="px-6 py-4 text-right text-lg text-blue-800">
                                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
                                     products.reduce((acc, p) => acc + (p.quantity * p.costPrice), 0)
                                 )}

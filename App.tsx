@@ -8,6 +8,7 @@ import Movements from './pages/Movements';
 import Reports from './pages/Reports';
 import Login from './pages/Login';
 import Sales from './pages/Sales';
+import UsersPage from './pages/Users';
 import { Menu, AlertTriangle, X, CheckCircle, Info } from 'lucide-react';
 
 const AlertBanner = () => {
@@ -54,7 +55,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
         {/* Mobile Header - Hidden on Print */}
         <header className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200 mobile-header no-print">
-           <span className="font-bold text-xl text-blue-600">NEXUS</span>
+           <span className="font-bold text-xl text-blue-600">TF STOCK</span>
            <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-gray-600 rounded-lg hover:bg-gray-100">
              <Menu className="w-6 h-6" />
            </button>
@@ -85,6 +86,7 @@ const AppRoutes = () => {
             <Route path="/sales" element={<PrivateRoute><Sales /></PrivateRoute>} />
             <Route path="/movements" element={<PrivateRoute><Movements /></PrivateRoute>} />
             <Route path="/reports" element={<PrivateRoute><Reports /></PrivateRoute>} />
+            <Route path="/users" element={<PrivateRoute><UsersPage /></PrivateRoute>} />
         </Routes>
     );
 }

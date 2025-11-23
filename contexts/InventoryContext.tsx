@@ -18,8 +18,11 @@ interface InventoryContextType {
   removeCategory: (category: string) => void;
   getStats: () => InventoryStats;
   currentUser: User | null;
+  users: User[];
   login: (username: string, password: string, role: UserRole) => Promise<boolean>;
   logout: () => void;
+  addUser: (user: Omit<User, 'id'>) => void;
+  deleteUser: (id: string) => void;
   systemAlert: SystemAlert | null;
   clearAlert: () => void;
 }
@@ -86,7 +89,7 @@ const INITIAL_USERS: User[] = [
     {
         id: 'u-admin',
         name: 'Administrador Principal',
-        email: 'admin@nexus.com',
+        email: 'admin@tfstock.com',
         username: 'Admin',
         password: 'Admin1234',
         role: UserRole.ADMIN
@@ -94,7 +97,7 @@ const INITIAL_USERS: User[] = [
     {
         id: 'u-op',
         name: 'Operador Padrão',
-        email: 'op@nexus.com',
+        email: 'op@tfstock.com',
         username: 'Operador',
         password: '123',
         role: UserRole.OPERATOR
@@ -102,7 +105,7 @@ const INITIAL_USERS: User[] = [
     {
         id: 'u-view',
         name: 'Visitante',
-        email: 'view@nexus.com',
+        email: 'view@tfstock.com',
         username: 'Leitor',
         password: '123',
         role: UserRole.VIEWER
@@ -179,6 +182,15 @@ export const InventoryProvider: React.FC<{ children: ReactNode }> = ({ children 
 
   const logout = () => {
     setCurrentUser(null);
+  };
+
+  const addUser = (newUser: Omit<User, 'id'>) => {
+    const userWithId = { ...newUser, id: generateId() };
+    setUsers(prev => [...prev, userWithId]);
+  };
+
+  const deleteUser = (id: string) => {
+    setUsers(prev => prev.filter(u => u.id !== id));
   };
 
   const clearAlert = () => {
@@ -296,8 +308,11 @@ export const InventoryProvider: React.FC<{ children: ReactNode }> = ({ children 
       removeCategory,
       getStats,
       currentUser,
+      users,
       login,
       logout,
+      addUser,
+      deleteUser,
       systemAlert,
       clearAlert
     }}>

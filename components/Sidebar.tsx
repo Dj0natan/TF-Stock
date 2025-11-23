@@ -1,7 +1,8 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Package, ArrowRightLeft, BarChart3, LogOut, UserCircle, ShoppingCart } from 'lucide-react';
+import { LayoutDashboard, Package, ArrowRightLeft, BarChart3, LogOut, UserCircle, ShoppingCart, Users } from 'lucide-react';
 import { useInventory } from '../contexts/InventoryContext';
+import { UserRole } from '../types';
 
 const Sidebar: React.FC<{ isOpen: boolean; toggle: () => void }> = ({ isOpen, toggle }) => {
   const { logout, currentUser } = useInventory();
@@ -28,10 +29,10 @@ const Sidebar: React.FC<{ isOpen: boolean; toggle: () => void }> = ({ isOpen, to
           {/* Header */}
           <div className="flex items-center justify-center h-20 border-b border-slate-800">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <span className="font-bold text-xl">N</span>
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/50">
+                <span className="font-bold text-md">TF</span>
               </div>
-              <span className="text-xl font-bold tracking-wide">NEXUS</span>
+              <span className="text-xl font-bold tracking-wide">STOCK</span>
             </div>
           </div>
 
@@ -63,6 +64,31 @@ const Sidebar: React.FC<{ isOpen: boolean; toggle: () => void }> = ({ isOpen, to
                 {item.label}
               </NavLink>
             ))}
+
+            {/* Admin Only Link for Users */}
+            {currentUser?.role === UserRole.ADMIN && (
+                <>
+                    <div className="pt-4 pb-2">
+                        <p className="px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            Administração
+                        </p>
+                    </div>
+                    <NavLink
+                        to="/users"
+                        onClick={() => window.innerWidth < 1024 && toggle()}
+                        className={({ isActive }) =>
+                        `flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors ${
+                            isActive
+                            ? 'bg-blue-600 text-white'
+                            : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                        }`
+                        }
+                    >
+                        <Users className="w-5 h-5 mr-3" />
+                        Usuários
+                    </NavLink>
+                </>
+            )}
           </nav>
 
           {/* Footer Actions */}

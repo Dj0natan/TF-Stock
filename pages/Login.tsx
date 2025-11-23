@@ -43,7 +43,7 @@ const Login = () => {
           <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 text-blue-600 rounded-full mb-4">
             <ShieldCheck className="w-8 h-8" />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900">Bem-vindo ao Nexus</h2>
+          <h2 className="text-3xl font-bold text-gray-900">Bem-vindo ao TF Stock</h2>
           <p className="text-gray-500 mt-2">Selecione seu nível de acesso para entrar</p>
         </div>
 
@@ -145,10 +145,10 @@ const Login = () => {
                         </div>
                         
                         {selectedRole === UserRole.ADMIN && (
-                             <p className="text-xs text-gray-400 text-center">Dica: Admin / *****</p>
+                             <p className="text-xs text-gray-400 text-center">Dica: Admin / Admin1234</p>
                         )}
                         {(selectedRole === UserRole.OPERATOR || selectedRole === UserRole.VIEWER) && (
-                             <p className="text-xs text-gray-400 text-center">Dica: {selectedRole === UserRole.OPERATOR ? 'Operador' : 'Leitor'} / *****</p>
+                             <p className="text-xs text-gray-400 text-center">Dica: {selectedRole === UserRole.OPERATOR ? 'Operador' : 'Leitor'} / 123</p>
                         )}
 
                         <button 

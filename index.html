@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Nexus Controle de Estoque</title>
+    <title>TF Stock - Controle de Estoque</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script>
@@ -58,43 +58,61 @@
       @media print {
         @page {
           margin: 1cm;
-          size: landscape;
+          size: landscape; /* Better for charts and tables */
         }
         
-        body {
+        html, body, #root, .print-content {
+          height: auto !important;
+          min-height: 0 !important;
+          overflow: visible !important;
+          position: static !important;
           background-color: white !important;
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
+          color: black !important;
         }
 
-        /* Hide interactive elements */
-        .no-print, nav, button, .sidebar-container, .alert-banner, .mobile-header {
+        /* Force background graphics (colors) to show */
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          box-shadow: none !important;
+        }
+
+        /* Hide UI elements */
+        .no-print, nav, button, .sidebar-container, .alert-banner, .mobile-header, header {
           display: none !important;
         }
 
-        /* Expand containers to full width/height */
-        .print-content {
-          width: 100% !important;
+        /* Layout adjustments */
+        main {
           margin: 0 !important;
           padding: 0 !important;
-          overflow: visible !important;
-          height: auto !important;
+          width: 100% !important;
+          max-width: none !important;
         }
 
-        /* Ensure charts print correctly */
+        /* Prevent breaks inside cards */
+        .break-inside-avoid {
+          page-break-inside: avoid;
+          break-inside: avoid;
+          margin-bottom: 2rem !important;
+          border: 1px solid #e5e7eb !important; /* Add border for clarity in print */
+        }
+
+        /* Recharts specific fix */
         .recharts-responsive-container {
           width: 100% !important;
-          height: 300px !important; 
-        }
-
-        /* Typography adjustments for print */
-        h1, h2, h3 {
-          color: #111827 !important;
+          height: 300px !important;
+          max-height: 300px !important;
         }
         
-        /* Force background colors */
-        * {
-          box-shadow: none !important;
+        /* Table readability */
+        table {
+          width: 100% !important;
+          border-collapse: collapse !important;
+        }
+        th, td {
+          border: 1px solid #e5e7eb !important;
+          padding: 8px !important;
         }
       }
     </style>
