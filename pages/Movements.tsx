@@ -24,12 +24,12 @@ const Movements = () => {
     if (!selectedProductId) return;
 
     registerMovement({
-      productId: selectedProductId,
+      product_id: selectedProductId,
       type,
       quantity: Number(quantity),
       reason,
-      userId: currentUser?.id || 'unknown',
-      userName: currentUser?.name || 'Unknown'
+      user_id: currentUser?.id || 'unknown',
+      user_name: currentUser?.name || 'Unknown'
     });
 
     setSuccessMessage('Movimentação registrada!');
@@ -42,8 +42,8 @@ const Movements = () => {
   const filteredMovements = useMemo(() => {
     return movements.filter(mov => {
       const matchesSearch = 
-        mov.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        mov.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        mov.product_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        mov.user_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         mov.reason.toLowerCase().includes(searchTerm.toLowerCase());
       
       const matchesType = filterType === 'ALL' ? true : mov.type === filterType;
@@ -241,7 +241,7 @@ const Movements = () => {
                                             <span className="text-xs ml-1 text-gray-400">{new Date(mov.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-3 font-medium text-gray-900">{mov.productName}</td>
+                                    <td className="px-6 py-3 font-medium text-gray-900">{mov.product_name}</td>
                                     <td className="px-6 py-3">
                                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border
                                             ${mov.type === MovementType.IN ? 'bg-green-50 text-green-700 border-green-100' : 
@@ -260,7 +260,7 @@ const Movements = () => {
                                     <td className="px-6 py-3">
                                         <div className="flex items-center">
                                             <User className="w-3 h-3 mr-1 text-gray-400" />
-                                            {mov.userName}
+                                            {mov.user_name}
                                         </div>
                                     </td>
                                 </tr>

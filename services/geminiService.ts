@@ -10,8 +10,8 @@ export const generateStockInsights = async (
 ): Promise<string> => {
   if (!apiKey) return "API Key não configurada. Não é possível gerar insights.";
 
-  const lowStockItems = products.filter(p => p.quantity <= p.minStock);
-  const totalValue = products.reduce((acc, p) => acc + (p.quantity * p.costPrice), 0);
+  const lowStockItems = products.filter(p => p.quantity <= p.min_stock);
+  const totalValue = products.reduce((acc, p) => acc + (p.quantity * p.cost_price), 0);
   
   const prompt = `
     Atue como um especialista sênior em gestão de cadeia de suprimentos e logística.
@@ -23,10 +23,10 @@ export const generateStockInsights = async (
     - Produtos com Estoque Baixo: ${lowStockItems.length}
 
     **Produtos em Alerta (Baixo Estoque):**
-    ${lowStockItems.map(p => `- ${p.name} (Atual: ${p.quantity}, Mín: ${p.minStock})`).join('\n')}
+    ${lowStockItems.map(p => `- ${p.name} (Atual: ${p.quantity}, Mín: ${p.min_stock})`).join('\n')}
 
     **Últimas 5 Movimentações:**
-    ${movements.slice(0, 5).map(m => `- ${m.type}: ${m.quantity}x ${m.productName} (${m.reason})`).join('\n')}
+    ${movements.slice(0, 5).map(m => `- ${m.type}: ${m.quantity}x ${m.product_name} (${m.reason})`).join('\n')}
 
     **Instruções:**
     1. Identifique riscos imediatos de ruptura de estoque.

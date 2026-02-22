@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useInventory } from '../contexts/InventoryContext';
 import { Product, UserRole } from '../types';
-import { Plus, Search, Edit2, Trash2, X, AlertCircle, Settings, Image as ImageIcon, ArrowLeft, ShoppingCart, List, Save, CheckCircle, Calendar, AlertTriangle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Plus, Search, Edit2, Trash2, X, AlertCircle, Settings, Image as ImageIcon, ArrowLeft, ShoppingCart, List, Save, CheckCircle, Calendar, AlertTriangle, Clock } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 type TabType = 'list' | 'register';
 
@@ -10,11 +10,11 @@ type TabType = 'list' | 'register';
 const generateId = () => Date.now().toString(36) + Math.random().toString(36).substring(2);
 
 const Products = () => {
-  const { products, categories, addProduct, updateProduct, deleteProduct, currentUser } = useInventory();
+  const { products, categories, addProduct, updateProduct, deleteProduct, currentUser, expirationAlertDays } = useInventory();
   const [activeTab, setActiveTab] = useState<TabType>('list');
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState('all'); // all, lowStock
-  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [filterType, setFilterType] = useState('all'); // all, lowStock, expiring
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   
   // Delete Modal States
@@ -23,11 +23,32 @@ const Products = () => {
   
   const [successMsg, setSuccessMsg] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Handle filter from navigation state (e.g. coming from Dashboard)
+  useEffect(() => {
+    if (location.state && location.state.filter) {
+        setFilterType(location.state.filter);
+    }
+  }, [location.state]);
 
   // Permissions Logic
   const canEdit = currentUser?.role === UserRole.ADMIN; // Only Admin can create/edit products
   const canDelete = currentUser?.role === UserRole.ADMIN; // Only Admin can delete
   const canSell = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.OPERATOR; // Operators can sell
+
+  // Helper to check expiration
+  const getExpirationStatus = (dateStr?: string) => {
+      if (!dateStr) return 'ok';
+      const today = new Date();
+      const expDate = new Date(dateStr);
+      const diffTime = expDate.getTime() - today.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) return 'expired';
+      if (diffDays <= expirationAlertDays) return 'expiring';
+      return 'ok';
+  };
 
   const filteredProducts = useMemo(() => {
     return products.filter(product => {
@@ -36,15 +57,17 @@ const Products = () => {
         product.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
         product.category.toLowerCase().includes(searchTerm.toLowerCase());
       
-      const matchesFilter = filterType === 'all' 
-        ? true 
-        : filterType === 'lowStock' 
-          ? product.quantity <= product.minStock
-          : true;
+      let matchesFilter = true;
+      if (filterType === 'lowStock') {
+          matchesFilter = product.quantity <= product.min_stock;
+      } else if (filterType === 'expiring') {
+          const status = getExpirationStatus(product.expiration_date);
+          matchesFilter = status === 'expired' || status === 'expiring';
+      }
 
       return matchesSearch && matchesFilter;
     });
-  }, [products, searchTerm, filterType]);
+  }, [products, searchTerm, filterType, expirationAlertDays]);
 
   const handleDeleteClick = (id: string) => {
     setProductToDeleteId(id);
@@ -73,10 +96,10 @@ const Products = () => {
 
   const handleFormSubmit = (data: any) => {
     if (editingProduct) {
-      updateProduct({ ...editingProduct, ...data, quantity: editingProduct.quantity, lastUpdated: new Date().toISOString() });
+      updateProduct({ ...editingProduct, ...data, quantity: editingProduct.quantity, last_updated: new Date().toISOString() });
       setSuccessMsg('Produto atualizado com sucesso!');
     } else {
-      addProduct({ ...data, id: generateId(), lastUpdated: new Date().toISOString() });
+      addProduct({ ...data, id: generateId(), last_updated: new Date().toISOString() });
       setSuccessMsg('Produto cadastrado com sucesso!');
     }
     
@@ -161,16 +184,17 @@ const Products = () => {
                     >
                         <option value="all">Todos Status</option>
                         <option value="lowStock">Estoque Baixo</option>
+                        <option value="expiring">Validade Próxima</option>
                     </select>
                 </div>
 
                 {canEdit && (
                     <button 
-                        onClick={() => setIsCategoryModalOpen(true)}
+                        onClick={() => setIsSettingsModalOpen(true)}
                         className="flex items-center justify-center px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition shadow-sm"
                     >
                         <Settings className="w-5 h-5 mr-2" />
-                        Categorias
+                        Configurações
                     </button>
                 )}
             </div>
@@ -191,13 +215,16 @@ const Products = () => {
                     </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                    {filteredProducts.map((product) => (
+                    {filteredProducts.map((product) => {
+                        const expStatus = getExpirationStatus(product.expiration_date);
+                        
+                        return (
                         <tr key={product.id} className="hover:bg-gray-50 transition">
                         <td className="px-6 py-4">
                             <div className="flex items-center">
                                 <div className="h-10 w-10 flex-shrink-0 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden mr-3">
-                                    {product.imageUrl ? (
-                                        <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" />
+                                    {product.image_url ? (
+                                        <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
                                     ) : (
                                         <ImageIcon className="w-5 h-5 text-gray-400" />
                                     )}
@@ -218,18 +245,31 @@ const Products = () => {
                             {product.quantity}
                         </td>
                         <td className="px-6 py-4 text-right">
-                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(product.sellPrice)}
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(product.sell_price)}
                         </td>
                         <td className="px-6 py-4 text-center">
-                            {product.quantity <= product.minStock ? (
-                            <span className="inline-flex items-center px-2 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full">
-                                <AlertCircle className="w-3 h-3 mr-1" /> Baixo
-                            </span>
-                            ) : (
-                            <span className="inline-flex items-center px-2 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">
-                                Normal
-                            </span>
-                            )}
+                            <div className="flex flex-col gap-1 items-center">
+                                {product.quantity <= product.min_stock ? (
+                                    <span className="inline-flex items-center px-2 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full w-fit">
+                                        <AlertCircle className="w-3 h-3 mr-1" /> Baixo
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center px-2 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full w-fit">
+                                        Normal
+                                    </span>
+                                )}
+                                
+                                {expStatus === 'expired' && (
+                                    <span className="inline-flex items-center px-2 py-1 bg-red-600 text-white text-xs font-medium rounded-full w-fit">
+                                        <AlertTriangle className="w-3 h-3 mr-1" /> Vencido
+                                    </span>
+                                )}
+                                {expStatus === 'expiring' && (
+                                    <span className="inline-flex items-center px-2 py-1 bg-orange-100 text-orange-800 text-xs font-medium rounded-full w-fit">
+                                        <Clock className="w-3 h-3 mr-1" /> Vence logo
+                                    </span>
+                                )}
+                            </div>
                         </td>
                         <td className="px-6 py-4 text-right space-x-2">
                             {canSell && (
@@ -249,7 +289,7 @@ const Products = () => {
                             )}
                         </td>
                         </tr>
-                    ))}
+                    )})}
                     {filteredProducts.length === 0 && (
                         <tr>
                         <td colSpan={7} className="px-6 py-12 text-center text-gray-400">
@@ -295,9 +335,9 @@ const Products = () => {
           </div>
       )}
 
-      {/* Modal Category Management */}
-      {isCategoryModalOpen && (
-          <CategoryModal onClose={() => setIsCategoryModalOpen(false)} />
+      {/* Modal Settings Management (Categories + Alerts) */}
+      {isSettingsModalOpen && (
+          <SettingsModal onClose={() => setIsSettingsModalOpen(false)} />
       )}
 
       {/* DELETE CONFIRMATION MODAL */}
@@ -348,13 +388,13 @@ const ProductForm: React.FC<{
     category: initialData?.category || '',
     description: initialData?.description || '',
     supplier: initialData?.supplier || '',
-    costPrice: initialData?.costPrice || 0,
-    sellPrice: initialData?.sellPrice || 0,
-    minStock: initialData?.minStock || 5,
+    cost_price: initialData?.cost_price || 0,
+    sell_price: initialData?.sell_price || 0,
+    min_stock: initialData?.min_stock || 5,
     quantity: initialData?.quantity || 0, // For initial stock
     location: initialData?.location || '',
-    imageUrl: initialData?.imageUrl || '',
-    expirationDate: initialData?.expirationDate || '',
+    image_url: initialData?.image_url || '',
+    expiration_date: initialData?.expiration_date || '',
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -372,7 +412,7 @@ const ProductForm: React.FC<{
         // Reset form if not editing
         setFormData({
             code: '', name: '', category: '', description: '', supplier: '',
-            costPrice: 0, sellPrice: 0, minStock: 5, quantity: 0, location: '', imageUrl: '', expirationDate: ''
+            cost_price: 0, sell_price: 0, min_stock: 5, quantity: 0, location: '', image_url: '', expiration_date: ''
         });
     }
   };
@@ -386,8 +426,8 @@ const ProductForm: React.FC<{
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
                 <label className="block text-sm font-medium text-gray-700 mb-2 text-center">Imagem do Produto</label>
                 <div className="w-full aspect-square bg-white rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden relative mb-4 group">
-                    {formData.imageUrl ? (
-                        <img src={formData.imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                    {formData.image_url ? (
+                        <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />
                     ) : (
                         <div className="text-center text-gray-400">
                             <ImageIcon className="w-12 h-12 mx-auto mb-2" />
@@ -396,8 +436,8 @@ const ProductForm: React.FC<{
                     )}
                 </div>
                 <input 
-                    name="imageUrl" 
-                    value={formData.imageUrl} 
+                    name="image_url" 
+                    value={formData.image_url} 
                     onChange={handleChange} 
                     placeholder="https://exemplo.com/imagem.jpg" 
                     className="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" 
@@ -443,7 +483,7 @@ const ProductForm: React.FC<{
                     <label className="block text-sm font-medium text-gray-700 mb-1">Preço de Custo (R$)</label>
                     <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">R$</span>
-                        <input required type="number" step="0.01" name="costPrice" value={formData.costPrice} onChange={handleChange} className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                        <input required type="number" step="0.01" name="cost_price" value={formData.cost_price} onChange={handleChange} className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
                     </div>
                 </div>
 
@@ -451,13 +491,13 @@ const ProductForm: React.FC<{
                     <label className="block text-sm font-medium text-gray-700 mb-1">Preço de Venda (R$)</label>
                     <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">R$</span>
-                        <input required type="number" step="0.01" name="sellPrice" value={formData.sellPrice} onChange={handleChange} className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                        <input required type="number" step="0.01" name="sell_price" value={formData.sell_price} onChange={handleChange} className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
                     </div>
                 </div>
 
                 <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Estoque Mínimo (Alerta)</label>
-                    <input required type="number" name="minStock" value={formData.minStock} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                    <input required type="number" name="min_stock" value={formData.min_stock} onChange={handleChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
 
                 <div>
@@ -483,8 +523,8 @@ const ProductForm: React.FC<{
                         <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                         <input 
                             type="date" 
-                            name="expirationDate" 
-                            value={formData.expirationDate} 
+                            name="expiration_date" 
+                            value={formData.expiration_date} 
                             onChange={handleChange} 
                             className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white" 
                         />
@@ -538,9 +578,10 @@ const ProductForm: React.FC<{
   );
 };
 
-const CategoryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-    const { categories, addCategory, removeCategory } = useInventory();
+const SettingsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+    const { categories, addCategory, removeCategory, expirationAlertDays, setExpirationAlertDays } = useInventory();
     const [newCat, setNewCat] = useState('');
+    const [activeTab, setActiveTab] = useState<'categories' | 'alerts'>('categories');
 
     const handleAdd = (e: React.FormEvent) => {
         e.preventDefault();
@@ -551,38 +592,93 @@ const CategoryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md animate-fade-in-up">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-fade-in-up">
             <div className="flex justify-between items-center p-4 border-b border-gray-100">
-              <h2 className="text-lg font-bold text-gray-800">Gerenciar Categorias</h2>
+              <h2 className="text-lg font-bold text-gray-800">Configurações</h2>
               <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
                 <X className="w-6 h-6" />
               </button>
             </div>
+
+            {/* Modal Tabs */}
+            <div className="flex border-b border-gray-100">
+                <button 
+                    onClick={() => setActiveTab('categories')}
+                    className={`flex-1 py-3 text-sm font-medium ${activeTab === 'categories' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                    Categorias
+                </button>
+                <button 
+                    onClick={() => setActiveTab('alerts')}
+                    className={`flex-1 py-3 text-sm font-medium ${activeTab === 'alerts' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                    Alertas
+                </button>
+            </div>
             
             <div className="p-4">
-                <form onSubmit={handleAdd} className="flex gap-2 mb-4">
-                    <input 
-                        value={newCat}
-                        onChange={(e) => setNewCat(e.target.value)}
-                        placeholder="Nova categoria..."
-                        className="flex-1 p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <button type="submit" className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-                        <Plus className="w-5 h-5" />
-                    </button>
-                </form>
-
-                <div className="space-y-2 max-h-60 overflow-y-auto custom-scrollbar">
-                    {categories.map(cat => (
-                        <div key={cat} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg group">
-                            <span className="font-medium text-gray-700">{cat}</span>
-                            <button onClick={() => removeCategory(cat)} className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Trash2 className="w-4 h-4" />
+                {activeTab === 'categories' && (
+                    <div className="space-y-4">
+                        <form onSubmit={handleAdd} className="flex gap-2">
+                            <input 
+                                value={newCat}
+                                onChange={(e) => setNewCat(e.target.value)}
+                                placeholder="Nova categoria..."
+                                className="flex-1 p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                            <button type="submit" className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                <Plus className="w-5 h-5" />
                             </button>
+                        </form>
+
+                        <div className="space-y-2 max-h-60 overflow-y-auto custom-scrollbar">
+                            {categories.map(cat => (
+                                <div key={cat} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg group">
+                                    <span className="font-medium text-gray-700">{cat}</span>
+                                    <button onClick={() => removeCategory(cat)} className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            ))}
                         </div>
-                    ))}
-                </div>
+                    </div>
+                )}
+
+                {activeTab === 'alerts' && (
+                    <div className="space-y-6 py-2">
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 mb-2">Alerta de Validade</label>
+                            <p className="text-xs text-gray-500 mb-3">Defina com quantos dias de antecedência o sistema deve avisar sobre produtos próximos do vencimento.</p>
+                            
+                            <div className="flex items-center gap-3">
+                                <div className="relative flex-1">
+                                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                                    <input 
+                                        type="number" 
+                                        min="1"
+                                        max="365"
+                                        value={expirationAlertDays}
+                                        onChange={(e) => setExpirationAlertDays(Math.max(1, parseInt(e.target.value) || 0))}
+                                        className="w-full pl-10 p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                    />
+                                </div>
+                                <span className="text-gray-600 font-medium">Dias</span>
+                            </div>
+                        </div>
+
+                        <div className="bg-orange-50 p-4 rounded-lg border border-orange-100 flex items-start gap-3">
+                            <AlertTriangle className="w-5 h-5 text-orange-500 flex-shrink-0 mt-0.5" />
+                            <div className="text-xs text-orange-800">
+                                <p className="font-bold mb-1">Como funciona:</p>
+                                <ul className="list-disc list-inside space-y-1">
+                                    <li>Produtos vencidos ficarão <span className="font-bold text-red-600">Vermelhos</span>.</li>
+                                    <li>Produtos dentro do prazo configurado acima ficarão <span className="font-bold text-orange-600">Laranjas</span>.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
 
             <div className="p-4 border-t border-gray-100 text-right">

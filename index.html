@@ -28,10 +28,19 @@
       }
     </script>
     <style>
+      :root {
+        --color-primary: #3b82f6;
+        --color-secondary: #1d4ed8;
+        --color-bg: #f3f4f6;
+      }
       body {
         font-family: 'Inter', sans-serif;
-        background-color: #f3f4f6;
+        background-color: var(--color-bg);
       }
+      .bg-primary { background-color: var(--color-primary) !important; }
+      .text-primary { color: var(--color-primary) !important; }
+      .border-primary { border-color: var(--color-primary) !important; }
+      
       .dark body {
         background-color: #111827;
       }
@@ -52,6 +61,27 @@
       }
       .dark ::-webkit-scrollbar-thumb {
         background: #475569;
+      }
+      
+      /* Input Contrast Fix */
+      /* Ensures inputs have white background and dark text by default to override mobile dark mode inconsistencies */
+      input, select, textarea {
+        color: #111827 !important; 
+        background-color: #ffffff !important;
+        border-color: #d1d5db; /* gray-300 default */
+      }
+      
+      /* Respect App's explicit Dark Mode */
+      .dark input, .dark select, .dark textarea {
+        color: #f3f4f6 !important;
+        background-color: #1f2937 !important; /* gray-800 */
+        border-color: #374151 !important; /* gray-700 */
+      }
+
+      /* Placeholder color fix */
+      input::placeholder, textarea::placeholder {
+        color: #9ca3af !important;
+        opacity: 1;
       }
 
       /* Print / PDF Export Styles */
@@ -130,8 +160,10 @@
   }
 }
 </script>
+<link rel="stylesheet" href="/index.css">
 </head>
   <body>
     <div id="root"></div>
-  </body>
+  <script type="module" src="/index.tsx"></script>
+</body>
 </html>

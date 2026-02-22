@@ -10,8 +10,21 @@ export enum MovementType {
   ADJUSTMENT = 'AJUSTE'
 }
 
+export interface Tenant {
+  id: string;
+  name: string;
+  slug: string;
+  logo_url?: string;
+  primary_color: string;
+  secondary_color: string;
+  background_color: string;
+  header_text?: string;
+  footer_text?: string;
+}
+
 export interface User {
   id: string;
+  tenant_id: string;
   name: string;
   email: string;
   role: UserRole;
@@ -21,36 +34,38 @@ export interface User {
 
 export interface Product {
   id: string;
+  tenant_id: string;
   code: string;
   name: string;
   category: string;
   description: string;
   supplier: string;
-  costPrice: number;
-  sellPrice: number;
-  minStock: number;
+  cost_price: number;
+  sell_price: number;
+  min_stock: number;
   quantity: number;
   location: string;
-  imageUrl?: string;
-  expirationDate?: string;
-  lastUpdated: string;
+  image_url?: string;
+  expiration_date?: string;
+  last_updated: string;
 }
 
 export interface Movement {
   id: string;
-  productId: string;
-  productName: string; // Cached for display convenience
+  tenant_id: string;
+  product_id: string;
+  product_name: string;
   type: MovementType;
   quantity: number;
   reason: string;
   date: string;
-  userId: string;
-  userName: string;
+  user_id: string;
+  user_name: string;
 }
 
 export interface InventoryStats {
-  totalProducts: number;
-  totalStockValue: number;
-  lowStockCount: number;
-  recentMovements: Movement[];
+  total_products: number;
+  total_stock_value: number;
+  low_stock_count: number;
+  recent_movements: Movement[];
 }

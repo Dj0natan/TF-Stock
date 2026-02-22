@@ -23,12 +23,12 @@ const Reports = () => {
 
   // Top products by stock value
   const topValueProducts = [...products]
-    .sort((a, b) => (b.quantity * b.costPrice) - (a.quantity * a.costPrice))
+    .sort((a, b) => (b.quantity * b.cost_price) - (a.quantity * a.cost_price))
     .slice(0, 10)
     .map(p => ({
         name: p.name.length > 15 ? p.name.substring(0, 15) + '...' : p.name,
-        value: p.quantity * p.costPrice,
-        fullValue: p.quantity * p.costPrice
+        value: p.quantity * p.cost_price,
+        fullValue: p.quantity * p.cost_price
     }));
 
   const handlePrint = () => {
@@ -47,9 +47,9 @@ const Reports = () => {
         p.category,
         `"${p.supplier}"`,
         p.quantity,
-        p.costPrice.toFixed(2).replace('.', ','),
-        p.sellPrice.toFixed(2).replace('.', ','),
-        (p.quantity * p.costPrice).toFixed(2).replace('.', ','),
+        p.cost_price.toFixed(2).replace('.', ','),
+        p.sell_price.toFixed(2).replace('.', ','),
+        (p.quantity * p.cost_price).toFixed(2).replace('.', ','),
         p.location
     ]);
 
@@ -194,10 +194,10 @@ const Reports = () => {
                                 <td className="px-6 py-3">{p.category}</td>
                                 <td className="px-6 py-3 text-center font-mono">{p.quantity}</td>
                                 <td className="px-6 py-3 text-right font-mono">
-                                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.costPrice)}
+                                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.cost_price)}
                                 </td>
                                 <td className="px-6 py-3 text-right font-bold text-gray-900 font-mono">
-                                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.quantity * p.costPrice)}
+                                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.quantity * p.cost_price)}
                                 </td>
                             </tr>
                         ))}
@@ -207,7 +207,7 @@ const Reports = () => {
                             <td colSpan={4} className="px-6 py-4 text-right uppercase text-xs tracking-wider">Valor Total do Estoque:</td>
                             <td className="px-6 py-4 text-right text-lg text-blue-800">
                                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
-                                    products.reduce((acc, p) => acc + (p.quantity * p.costPrice), 0)
+                                    products.reduce((acc, p) => acc + (p.quantity * p.cost_price), 0)
                                 )}
                             </td>
                         </tr>
