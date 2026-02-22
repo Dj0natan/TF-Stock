@@ -139,35 +139,25 @@ const Settings = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Nome da Empresa</label>
-                    <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl border border-gray-200 focus-within:ring-2 focus-within:ring-primary transition-all">
-                      <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center border border-gray-100 shadow-sm">
-                        <Layout className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <input 
-                        type="text" 
-                        value={formData.name}
-                        onChange={(e) => setFormData({...formData, name: e.target.value})}
-                        className="flex-1 bg-transparent border-none focus:ring-0 text-sm font-medium"
-                        placeholder="Nome da sua empresa"
-                      />
-                    </div>
+                    <input 
+                      type="text" 
+                      value={formData.name}
+                      onChange={(e) => setFormData({...formData, name: e.target.value})}
+                      className="w-full p-3 bg-white rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm font-medium outline-none"
+                      placeholder="Nome da sua empresa"
+                    />
                   </div>
                   <div className="space-y-2">
                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Slug da URL</label>
-                    <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl border border-gray-200 focus-within:ring-2 focus-within:ring-primary transition-all">
-                      <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center border border-gray-100 shadow-sm">
-                        <Globe className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <div className="flex-1 flex items-center">
-                        <span className="text-gray-400 text-xs mr-1">app/</span>
-                        <input 
-                          type="text" 
-                          value={formData.slug}
-                          onChange={(e) => setFormData({...formData, slug: e.target.value.toLowerCase().replace(/\s+/g, '-')})}
-                          className="flex-1 bg-transparent border-none focus:ring-0 text-sm font-mono"
-                          placeholder="minha-empresa"
-                        />
-                      </div>
+                    <div className="relative flex items-center">
+                      <span className="absolute left-3 text-gray-400 text-xs font-mono select-none">app/</span>
+                      <input 
+                        type="text" 
+                        value={formData.slug}
+                        onChange={(e) => setFormData({...formData, slug: e.target.value.toLowerCase().replace(/\s+/g, '-')})}
+                        className="w-full pl-12 pr-4 py-3 bg-white rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm font-mono outline-none"
+                        placeholder="minha-empresa"
+                      />
                     </div>
                   </div>
                 </div>
